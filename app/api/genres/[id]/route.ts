@@ -3,12 +3,12 @@ import * as service from "@/app/services/genre.service";
 import { updateGenreSchema } from "@/validation/genre";
 import { requireUser, requireAdmin } from "@/lib/security";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { genreid: string } }) {
   const gate = await requireUser(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
   try {
-    const data = await service.get(params.id);
+    const data = await service.get(params.genreid);
     return NextResponse.json(data);
   } catch (e: any) {
     const status = e.message === "NOT_FOUND" ? 404 : 500;
@@ -37,12 +37,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: { genreid: string } }) {
   const gate = await requireAdmin(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
   try {
-    await service.remove(params.id);
+    await service.remove(params.genreid);
     return new Response(null, { status: 204 });
   } catch (e: any) {
     const status = e.message === "NOT_FOUND" ? 404 : 500;

@@ -3,12 +3,12 @@ import * as service from "@/app/services/author.service";
 import { updateAuthorSchema } from "@/validation/author";
 import { requireUser, requireAdmin } from "@/lib/security";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { authorid: string } }) {
   const gate = await requireUser(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
   try {
-    const data = await service.get(params.id);
+    const data = await service.get(params.authorid);
     return NextResponse.json(data);
   } catch (e: any) {
     const status = e.message === "NOT_FOUND" ? 404 : 500;
@@ -37,12 +37,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: { authorid: string } }) {
   const gate = await requireAdmin(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
   try {
-    await service.remove(params.id);
+    await service.remove(params.authorid);
     return new Response(null, { status: 204 });
   } catch (e: any) {
     const status = e.message === "NOT_FOUND" ? 404 : 500;

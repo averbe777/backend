@@ -3,16 +3,16 @@ import * as service from "@/app/services/review.service";
 import { updateReviewSchema, bookIdParam, reviewIdParam } from "@/validation/review";
 import { requireUser } from "@/lib/security";
 
-export async function GET(req: NextRequest, { params }: { params: { bookId: string; id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { bookId: string; reviewid: string } }) {
   const gate = await requireUser(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
   const v1 = bookIdParam.safeParse(params.bookId);
-  const v2 = reviewIdParam.safeParse(params.id);
+  const v2 = reviewIdParam.safeParse(params.reviewid);
   if (!v1.success || !v2.success) return NextResponse.json({ message: "Ongeldige id" }, { status: 400 });
 
   try {
-    const data = await service.getOne(params.id);
+    const data = await service.getOne(params.reviewid);
     return NextResponse.json(data);
   } catch (e: any) {
     const status = e.message === "NOT_FOUND" ? 404 : 500;
@@ -20,12 +20,12 @@ export async function GET(req: NextRequest, { params }: { params: { bookId: stri
   }
 }
 
-export async function PUT(req: NextRequest, { params }: { params: { bookId: string; id: string } }) {
+export async function PUT(req: NextRequest, { params }: { params: { bookId: string; reviewid: string } }) {
   const gate = await requireUser(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
   const v1 = bookIdParam.safeParse(params.bookId);
-  const v2 = reviewIdParam.safeParse(params.id);
+  const v2 = reviewIdParam.safeParse(params.reviewid);
   if (!v1.success || !v2.success) return NextResponse.json({ message: "Ongeldige id" }, { status: 400 });
 
   const body = await req.json();
@@ -35,7 +35,7 @@ export async function PUT(req: NextRequest, { params }: { params: { bookId: stri
   }
 
   try {
-    await service.update(params.id, gate.session.user.id, gate.session.user.role === "ADMIN", parsed.data);
+    await service.update(params.reviewid, gate.session.user.id, gate.session.user.role === "ADMIN", parsed.data);
     return new Response(null, { status: 204 });
   } catch (e: any) {
     const map: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 403 };
@@ -45,16 +45,16 @@ export async function PUT(req: NextRequest, { params }: { params: { bookId: stri
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { bookId: string; id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: { bookId: string; reviewid: string } }) {
   const gate = await requireUser(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
   const v1 = bookIdParam.safeParse(params.bookId);
-  const v2 = reviewIdParam.safeParse(params.id);
+  const v2 = reviewIdParam.safeParse(params.reviewid);
   if (!v1.success || !v2.success) return NextResponse.json({ message: "Ongeldige id" }, { status: 400 });
 
   try {
-    await service.remove(params.id, gate.session.user.id, gate.session.user.role === "ADMIN");
+    await service.remove(params.reviewid, gate.session.user.id, gate.session.user.role === "ADMIN");
     return new Response(null, { status: 204 });
   } catch (e: any) {
     const map: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 403 };
