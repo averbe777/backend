@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 import * as service from "@/app/services/author.service";
 import { updateAuthorSchema } from "@/validation/author";
+import { requireUser, requireAdmin } from "@/lib/security";
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+  const gate = await requireUser(req);
+  if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
+
   try {
     const data = await service.get(params.id);
     return NextResponse.json(data);
@@ -12,7 +16,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+  const gate = await requireAdmin(req);
+  if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
+
   const body = await req.json();
   const parsed = updateAuthorSchema.safeParse(body);
   if (!parsed.success) {
@@ -30,7 +37,10 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const gate = await requireAdmin(req);
+  if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
+
   try {
     await service.remove(params.id);
     return new Response(null, { status: 204 });

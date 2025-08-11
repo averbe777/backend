@@ -1,9 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 import * as service from "@/app/services/review.service";
 import { updateReviewSchema, bookIdParam, reviewIdParam } from "@/validation/review";
-// import { getServerSession } from "next-auth"; import { authOptions } from "@/auth";
+import { requireUser } from "@/lib/security";
 
-export async function GET(_req: Request, { params }: { params: { bookId: string; id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { bookId: string; id: string } }) {
+  const gate = await requireUser(req);
+  if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
+
   const v1 = bookIdParam.safeParse(params.bookId);
   const v2 = reviewIdParam.safeParse(params.id);
   if (!v1.success || !v2.success) return NextResponse.json({ message: "Ongeldige id" }, { status: 400 });
@@ -17,7 +20,10 @@ export async function GET(_req: Request, { params }: { params: { bookId: string;
   }
 }
 
-export async function PUT(req: Request, { params }: { params: { bookId: string; id: string } }) {
+export async function PUT(req: NextRequest, { params }: { params: { bookId: string; id: string } }) {
+  const gate = await requireUser(req);
+  if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
+
   const v1 = bookIdParam.safeParse(params.bookId);
   const v2 = reviewIdParam.safeParse(params.id);
   if (!v1.success || !v2.success) return NextResponse.json({ message: "Ongeldige id" }, { status: 400 });
@@ -28,14 +34,8 @@ export async function PUT(req: Request, { params }: { params: { bookId: string; 
     return NextResponse.json({ message: "Validatiefout", errors: parsed.error.flatten() }, { status: 400 });
   }
 
-  // const session = await getServerSession(authOptions);
-  // if (!session?.user) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-  // const userId = session.user.id; const isAdmin = session.user.role === "ADMIN";
-  const userId = body.userId as string; // tijdelijk
-  const isAdmin = !!body.isAdmin;       // tijdelijk
-
   try {
-    await service.update(params.id, userId, isAdmin, parsed.data);
+    await service.update(params.id, gate.session.user.id, gate.session.user.role === "ADMIN", parsed.data);
     return new Response(null, { status: 204 });
   } catch (e: any) {
     const map: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 403 };
@@ -45,20 +45,16 @@ export async function PUT(req: Request, { params }: { params: { bookId: string; 
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { bookId: string; id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: { bookId: string; id: string } }) {
+  const gate = await requireUser(req);
+  if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
+
   const v1 = bookIdParam.safeParse(params.bookId);
   const v2 = reviewIdParam.safeParse(params.id);
   if (!v1.success || !v2.success) return NextResponse.json({ message: "Ongeldige id" }, { status: 400 });
 
-  // const session = await getServerSession(authOptions);
-  // if (!session?.user) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-  // const userId = session.user.id; const isAdmin = session.user.role === "ADMIN";
-  const body = await req.json().catch(() => ({} as any));
-  const userId = body.userId as string; // tijdelijk
-  const isAdmin = !!body.isAdmin;       // tijdelijk
-
   try {
-    await service.remove(params.id, userId, isAdmin);
+    await service.remove(params.id, gate.session.user.id, gate.session.user.role === "ADMIN");
     return new Response(null, { status: 204 });
   } catch (e: any) {
     const map: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 403 };
