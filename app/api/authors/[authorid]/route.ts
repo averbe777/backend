@@ -1,10 +1,8 @@
-// app/api/authors/[authorId]/route.ts
 import { NextResponse, NextRequest } from "next/server";
 import * as service from "@/app/services/author.service";
 import { updateAuthorSchema } from "@/validation/author";
 import { requireUser, requireAdmin } from "@/lib/security";
 
-// helper type voor context
 type Ctx<P extends Record<string, string>> = { params: Promise<P> };
 
 export async function GET(req: NextRequest, { params }: Ctx<{ authorId: string }>) {

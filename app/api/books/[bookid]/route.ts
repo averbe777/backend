@@ -3,30 +3,35 @@ import * as service from "@/app/services/book.service";
 import { updateBookSchema } from "@/validation/book";
 import { requireUser, requireAdmin } from "@/lib/security";
 
-export async function GET(req: NextRequest, { params }: { params: { bookid: string } }) {
+type Ctx<P extends Record<string, string>> = { params: Promise<P> };
+
+export async function GET(req: NextRequest, { params }: Ctx<{ bookid: string }>) {
   const gate = await requireUser(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
+  const { bookid } = await params;
+
   try {
-    const data = await service.get(params.bookid);
+    const data = await service.get(bookid);
     return NextResponse.json(data);
   } catch (e: any) {
-    const status = e.message === "NOT_FOUND" ? 404 : 500;
-    return NextResponse.json({ message: "Boek niet gevonden" }, { status });
+    return NextResponse.json({ message: "Boek niet gevonden" }, { status: e.message === "NOT_FOUND" ? 404 : 500 });
   }
 }
 
-export async function PUT(req: NextRequest, { params }: { params: { bookid: string } }) {
+export async function PUT(req: NextRequest, { params }: Ctx<{ bookid: string }>) {
   const gate = await requireAdmin(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
+  const { bookid } = await params;
   const body = await req.json();
   const parsed = updateBookSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ message: "Validatiefout", errors: parsed.error.flatten() }, { status: 400 });
   }
+
   try {
-    await service.update(params.bookid, parsed.data);
+    await service.update(bookid, parsed.data);
     return new Response(null, { status: 204 });
   } catch (e: any) {
     const map: Record<string, { status: number; message: string }> = {
@@ -41,15 +46,16 @@ export async function PUT(req: NextRequest, { params }: { params: { bookid: stri
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: Ctx<{ bookid: string }>) {
   const gate = await requireAdmin(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
+  const { bookid } = await params;
+
   try {
-    await service.remove(params.id);
+    await service.remove(bookid);
     return new Response(null, { status: 204 });
   } catch (e: any) {
-    const status = e.message === "NOT_FOUND" ? 404 : 500;
-    return NextResponse.json({ message: "Boek niet gevonden" }, { status });
+    return NextResponse.json({ message: "Boek niet gevonden" }, { status: e.message === "NOT_FOUND" ? 404 : 500 });
   }
 }
