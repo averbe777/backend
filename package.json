@@ -9,8 +9,10 @@
     "lint": "next lint",
     "seed:genres": "tsx -r dotenv/config scripts/seed-genres.ts",
     "seed:authors": "tsx -r dotenv/config scripts/seed-authors.ts",
-    "seed:books": "tsx -r dotenv/config scripts/seed-books.ts"
-
+    "seed:books": "tsx -r dotenv/config scripts/seed-books.ts",
+    "seed:reviews": "tsx -r dotenv/config scripts/seed-reviews.ts",
+    "migrate:users": "tsx -r dotenv/config scripts/migrate-user-indexes.ts",
+    "seed:users": "tsx -r dotenv/config scripts/seed-users.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
