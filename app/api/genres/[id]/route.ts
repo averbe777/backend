@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
-import { connectMongoDB } from "@/lib/mongodb";
-import { ObjectId } from "mongodb";
+import * as service from "@/app/services/genre.service";
 import { updateGenreSchema } from "@/validation/genre";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const client = await connectMongoDB;
-  const db = client.db();
-
-  const doc = await db.collection("genres").findOne({ _id: new ObjectId(params.id) });
-  if (!doc) return NextResponse.json({ message: "Genre niet gevonden" }, { status: 404 });
-
-  return NextResponse.json({ _id: doc._id.toString(), name: doc.name, description: doc.description ?? null });
+  try {
+    const data = await service.get(params.id);
+    return NextResponse.json(data);
+  } catch (e: any) {
+    const status = e.message === "NOT_FOUND" ? 404 : 500;
+    return NextResponse.json({ message: "Genre niet gevonden" }, { status });
+  }
 }
 
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
@@ -19,40 +18,23 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   if (!parsed.success) {
     return NextResponse.json({ message: "Validatiefout", errors: parsed.error.flatten() }, { status: 400 });
   }
-
-  const client = await connectMongoDB;
-  const db = client.db();
-
-  const updates: Record<string, unknown> = {};
-  if (typeof parsed.data.name === "string") {
-    const name = parsed.data.name.trim();
-    if (!name) return NextResponse.json({ message: "Naam mag niet leeg zijn" }, { status: 400 });
-    const existing = await db.collection("genres").findOne({
-      _id: { $ne: new ObjectId(params.id) },
-      name: { $regex: `^${name}$`, $options: "i" },
-    });
-    if (existing) return NextResponse.json({ message: "Genre met die naam bestaat al" }, { status: 409 });
-    updates.name = name;
+  try {
+    await service.update(params.id, parsed.data);
+    return new Response(null, { status: 204 });
+  } catch (e: any) {
+    if (e.message === "DUPLICATE") return NextResponse.json({ message: "Genre met die naam bestaat al" }, { status: 409 });
+    if (e.message === "NOT_FOUND") return NextResponse.json({ message: "Genre niet gevonden" }, { status: 404 });
+    if (e.message === "INVALID") return NextResponse.json({ message: "Naam mag niet leeg zijn" }, { status: 400 });
+    return NextResponse.json({ message: "Onbekende fout" }, { status: 500 });
   }
-  if (typeof parsed.data.description !== "undefined") {
-    updates.description = parsed.data.description?.trim() || null;
-  }
-
-  const res = await db.collection("genres").updateOne(
-    { _id: new ObjectId(params.id) },
-    { $set: { ...updates, updatedAt: new Date() } }
-  );
-
-  if (res.matchedCount === 0) return NextResponse.json({ message: "Genre niet gevonden" }, { status: 404 });
-  return new Response(null, { status: 204 });
 }
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  const client = await connectMongoDB;
-  const db = client.db();
-
-  const res = await db.collection("genres").deleteOne({ _id: new ObjectId(params.id) });
-  if (res.deletedCount === 0) return NextResponse.json({ message: "Genre niet gevonden" }, { status: 404 });
-
-  return new Response(null, { status: 204 });
+  try {
+    await service.remove(params.id);
+    return new Response(null, { status: 204 });
+  } catch (e: any) {
+    const status = e.message === "NOT_FOUND" ? 404 : 500;
+    return NextResponse.json({ message: "Genre niet gevonden" }, { status });
+  }
 }
