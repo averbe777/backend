@@ -3,22 +3,26 @@ import * as service from "@/app/services/review.service";
 import { createReviewSchema, bookIdParam } from "@/validation/review";
 import { requireUser } from "@/lib/security";
 
-export async function GET(req: NextRequest, { params }: { params: { bookId: string } }) {
+type Ctx<P extends Record<string, string>> = { params: Promise<P> };
+
+export async function GET(req: NextRequest, { params }: Ctx<{ bookid: string }>) {
   const gate = await requireUser(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
-  const valid = bookIdParam.safeParse(params.bookId);
+  const { bookid } = await params;
+  const valid = bookIdParam.safeParse(bookid);
   if (!valid.success) return NextResponse.json({ message: "Ongeldig bookId" }, { status: 400 });
 
-  const data = await service.listForBook(params.bookId);
+  const data = await service.listForBook(bookid);
   return NextResponse.json(data);
 }
 
-export async function POST(req: NextRequest, { params }: { params: { bookId: string } }) {
+export async function POST(req: NextRequest, { params }: Ctx<{ bookid: string }>) {
   const gate = await requireUser(req);
   if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
 
-  const v = bookIdParam.safeParse(params.bookId);
+  const { bookid } = await params;
+  const v = bookIdParam.safeParse(bookid);
   if (!v.success) return NextResponse.json({ message: "Ongeldig bookId" }, { status: 400 });
 
   const body = await req.json();
@@ -28,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: { bookId: str
   }
 
   try {
-    const created = await service.create(params.bookId, gate.session.user.id, parsed.data);
+    const created = await service.create(bookid, gate.session.user.id, parsed.data);
     return NextResponse.json(created, { status: 201 });
   } catch (e: any) {
     const map: Record<string, { status: number; message: string }> = {
