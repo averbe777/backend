@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "seed:genres": "tsx -r dotenv/config scripts/seed-genres.ts",
-    "seed:authors": "tsx -r dotenv/config scripts/seed-authors.ts"
+    "seed:authors": "tsx -r dotenv/config scripts/seed-authors.ts",
+    "seed:books": "tsx -r dotenv/config scripts/seed-books.ts"
 
   },
   "dependencies": {
