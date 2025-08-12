@@ -12,7 +12,10 @@
     "seed:books": "tsx -r dotenv/config scripts/seed-books.ts",
     "seed:reviews": "tsx -r dotenv/config scripts/seed-reviews.ts",
     "migrate:users": "tsx -r dotenv/config scripts/migrate-user-indexes.ts",
-    "seed:users": "tsx -r dotenv/config scripts/seed-users.ts"
+    "seed:users": "tsx -r dotenv/config scripts/seed-users.ts",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -25,12 +28,15 @@
     "zod": "^4.0.17"
   },
   "devDependencies": {
+    "@swc/jest": "^0.2.39",
     "@tailwindcss/postcss": "^4",
     "@types/bcrypt": "^6.0.0",
+    "@types/jest": "^30.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^17.2.1",
+    "jest": "^30.0.5",
     "tailwindcss": "^4",
     "tsx": "^4.20.3",
     "typescript": "^5"
